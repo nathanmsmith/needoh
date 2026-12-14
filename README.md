@@ -12,7 +12,7 @@ It turns on strict mode, `Readability.Specs` (including `defp`), and Phoenix-awa
 ```elixir
 def deps do
   [
-    {:needoh, github: "<owner>/needoh", only: [:dev, :test], runtime: false}
+    {:needoh, github: "nathanmsmith/needoh", only: [:dev, :test], runtime: false}
   ]
 end
 ```
