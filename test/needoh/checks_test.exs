@@ -1,12 +1,14 @@
 defmodule Needoh.ChecksTest do
-  use Credo.Test.Case
+  use ExSpec, async: true
+
+  import Credo.Test.Case
 
   alias Needoh.Checks.NoAnyInSpecs
   alias Needoh.Checks.NoRawTailwindColors
   alias Needoh.Checks.PreferItOverTest
 
   describe "NoAnyInSpecs" do
-    test "reports any() in specs and types" do
+    it "reports any() in specs and types" do
       """
       defmodule Sample do
         @type callback :: (any() -> term())
@@ -19,7 +21,7 @@ defmodule Needoh.ChecksTest do
       |> assert_issues(fn issues -> assert length(issues) == 2 end)
     end
 
-    test "allows term()" do
+    it "allows term()" do
       """
       defmodule Sample do
         @spec run(term()) :: :ok
@@ -33,7 +35,7 @@ defmodule Needoh.ChecksTest do
   end
 
   describe "NoRawTailwindColors" do
-    test "reports raw palette colors" do
+    it "reports raw palette colors" do
       ~S'''
       defmodule Sample do
         def classes, do: "text-rose-600 bg-surface border-sky-200"
@@ -49,7 +51,7 @@ defmodule Needoh.ChecksTest do
       end)
     end
 
-    test "ignores semantic tokens and comments" do
+    it "ignores semantic tokens and comments" do
       ~S'''
       defmodule Sample do
         # text-rose-600 is not allowed here
@@ -63,7 +65,7 @@ defmodule Needoh.ChecksTest do
   end
 
   describe "PreferItOverTest" do
-    test "reports test blocks" do
+    it "reports test blocks" do
       ~S'''
       defmodule SampleTest do
         test "works" do
@@ -76,7 +78,7 @@ defmodule Needoh.ChecksTest do
       |> assert_issue()
     end
 
-    test "allows it blocks" do
+    it "allows it blocks" do
       ~S'''
       defmodule SampleTest do
         it "works" do
