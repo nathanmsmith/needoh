@@ -178,6 +178,9 @@
           {Credo.Check.Warning.UnusedTupleOperation, []},
           {Credo.Check.Warning.WrongTestFileExtension, []},
           {Credo.Check.Readability.Specs, [include_defp: true]},
+          {Needoh.Checks.NoAnyInSpecs, []},
+          {Needoh.Checks.NoRawTailwindColors, []},
+          {Needoh.Checks.PreferItOverTest, []},
           {CredoNaming.Check.Consistency.ModuleFilename,
            [
              excluded_paths: ["config", "mix.exs", "priv", "test/support"]
