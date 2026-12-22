@@ -180,6 +180,7 @@
           {Credo.Check.Readability.Specs, [include_defp: true]},
           {Needoh.Checks.NoAnyInSpecs, []},
           {Needoh.Checks.NoArbitraryTailwindValues, []},
+          {Needoh.Checks.NoInlineStyles, []},
           {Needoh.Checks.NoRawTailwindColors, []},
           {Needoh.Checks.PreferItOverTest, []},
           {CredoNaming.Check.Consistency.ModuleFilename,
