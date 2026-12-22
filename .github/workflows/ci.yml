@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  MIX_ENV: test
+
+jobs:
+  checks:
+    name: Elixir checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up mise
+        uses: jdx/mise-action@v3
+        with:
+          install: true
+          cache: true
+
+      - name: Cache dependencies, build, and Dialyzer PLTs
+        uses: actions/cache@v5
+        with:
+          path: |
+            deps
+            _build/test
+            ~/.cache/dialyxir
+          key: ${{ runner.os }}-mix-${{ hashFiles('mise.toml') }}-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-mix-${{ hashFiles('mise.toml') }}-
+
+      - name: Install dependencies
+        run: |
+          mix local.hex --force
+          mix deps.get --check-locked
+
+      - name: Check for unused dependencies
+        run: mix deps.unlock --check-unused
+
+      - name: Compile with warnings as errors
+        run: |
+          mix deps.compile
+          mix compile --warnings-as-errors
+
+      - name: Check formatting
+        run: mix format --check-formatted
+
+      - name: Run tests with coverage
+        run: mix coveralls.cobertura
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          files: ./cover/cobertura.xml
+          disable_search: true
+          fail_ci_if_error: false
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+      - name: Run strict Credo checks
+        run: mix lint
+
+      - name: Run Dialyzer
+        run: mix dialyzer --format github --format dialyxir
