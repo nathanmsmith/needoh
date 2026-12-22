@@ -12,7 +12,8 @@
              files: %{
                excluded: [
                  "lib/needoh/checks/no_raw_tailwind_colors.ex",
-                 "test/needoh/checks_test.exs"
+                 "test/needoh/checks_test.exs",
+                 "test/needoh/no_arbitrary_tailwind_values_test.exs"
                ]
              }
            ]}
