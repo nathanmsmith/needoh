@@ -15,31 +15,31 @@ defmodule Needoh.Checks.NoArbitraryTailwindValues do
       """
     ]
 
+  alias Needoh.Heex
+
+  @token ~r/(?:\#\{[^}]*\}|[^\s#]++|#)+/
+
   @doc false
   @impl true
   def run(%SourceFile{} = source_file, params) do
     ctx = Context.build(source_file, params, __MODULE__)
-    result = Credo.Code.prewalk(source_file, &walk/2, ctx)
-    result.issues
+
+    for %{name: "class"} = attr <- Heex.attributes(source_file),
+        {string, pos} <- Heex.strings(attr),
+        [{index, size}] <- Regex.scan(@token, string, return: :index),
+        trigger = binary_part(string, index, size),
+        arbitrary?(trigger) do
+      format_issue(
+        ctx,
+        [
+          message:
+            "Avoid arbitrary Tailwind values in `#{trigger}`. Use a named utility or scale value instead.",
+          trigger: trigger
+        ] ++ Heex.location(attr, pos + index)
+      )
+    end
   end
 
-  @spec walk(Macro.t(), map()) :: {Macro.t(), map()}
-  defp walk({:sigil_H, meta, [{:<<>>, body, [text]}, _]} = ast, ctx) when is_binary(text) do
-    {ast, put_issue(ctx, scan(text, meta, body[:indentation], ctx))}
-  end
-
-  defp walk(ast, ctx), do: {ast, ctx}
-
-  # Treat quoted attributes and balanced HEEx expressions as opaque while
-  # finding tag boundaries, since both can contain > and nested strings.
-  @literal ~S'"(?:\\.|[^"\\]++)*"'
-  @value ~s"""
-  (?:#{@literal}|'[^']*'|(?<expr>\\{(?:[^{}"]++|#{@literal}|(?&expr))*\\}))
-  """
-  @tag ~r/(?:<!--.*?-->|<%!--.*?--%>)(*SKIP)(*F)|<[\w.:](?:[^>"'{]++|#{@value})*>/sx
-  @attribute ~r/(?:\sclass\s*=\s*\K|(?<skip>))#{@value}(?(skip)(*SKIP)(*F))/sx
-  @string ~r/#{@literal}|'[^']*'/s
-  @token ~r/(?:\#\{[^}]*\}|[^\s#]++|#)+/
   @interpolation ~r/\#\{[^}]*\}/
 
   # Replace interpolations with a sentinel before parsing. It is allowed in
@@ -63,38 +63,5 @@ defmodule Needoh.Checks.NoArbitraryTailwindValues do
     |> Enum.any?(fn part ->
       String.starts_with?(part, ["[", "("]) and not String.contains?(part, <<0>>)
     end)
-  end
-
-  @spec scan(String.t(), keyword(), integer() | nil, map()) :: [Credo.Issue.t()]
-  defp scan(text, meta, indent, ctx) do
-    for {tag, start} <- matches(@tag, text),
-        {value, attr} <- matches(@attribute, tag),
-        {literal, pos} <- matches(@string, value),
-        {trigger, index} <- matches(@token, binary_part(literal, 1, byte_size(literal) - 2)),
-        arbitrary?(trigger) do
-      prefix = binary_part(text, 0, start + attr + pos + index + 1)
-      issue(ctx, trigger, prefix, meta, indent)
-    end
-  end
-
-  @spec matches(Regex.t(), String.t()) :: [{String.t(), integer()}]
-  defp matches(regex, text) do
-    for [{start, size}] <- Regex.scan(regex, text, capture: :first, return: :index) do
-      {binary_part(text, start, size), start}
-    end
-  end
-
-  @spec issue(map(), String.t(), String.t(), keyword(), integer() | nil) :: Credo.Issue.t()
-  defp issue(ctx, trigger, prefix, meta, indent) do
-    lines = String.split(prefix, "\n")
-    offset = indent || if(length(lines) == 1, do: meta[:column] + 2, else: 0)
-
-    format_issue(ctx,
-      message:
-        "Avoid arbitrary Tailwind values in `#{trigger}`. Use a named utility or scale value instead.",
-      trigger: trigger,
-      line_no: meta[:line] + length(lines) - if(indent, do: 0, else: 1),
-      column: offset + String.length(List.last(lines)) + 1
-    )
   end
 end
