@@ -85,10 +85,14 @@ defmodule Needoh.NoArbitraryTailwindValuesTest do
     assert Enum.sort(Enum.map(issues, &{&1.line_no, &1.column})) == [{4, 17}, {7, 40}]
   end
 
-  it "limits scanning to H sigils in .ex files" do
+  it "scans H sigils in .exs files" do
+    source_file = Credo.SourceFile.parse(~S|~H"<p class='w-[1px]' />"|, "sample.exs")
+    assert [%{trigger: "w-[1px]"}] = NoArbitraryTailwindValues.run(source_file, [])
+  end
+
+  it "ignores markup outside H sigils" do
     for {filename, source} <- [
           {"sample.ex", ~S|"<p class='w-[1px]' />"|},
-          {"sample.exs", ~S|~H"<p class='w-[1px]' />"|},
           {"sample.heex", ~S|<p class="w-[1px]" />|}
         ] do
       assert NoArbitraryTailwindValues.run(Credo.SourceFile.parse(source, filename), []) == []

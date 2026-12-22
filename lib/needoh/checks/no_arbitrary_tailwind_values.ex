@@ -1,7 +1,7 @@
 defmodule Needoh.Checks.NoArbitraryTailwindValues do
   @moduledoc """
   Reports arbitrary Tailwind values, properties and modifiers in class attributes
-  inside inline HEEx templates in `.ex` files.
+  inside inline HEEx templates.
   """
 
   use Credo.Check,
@@ -15,22 +15,20 @@ defmodule Needoh.Checks.NoArbitraryTailwindValues do
       """
     ]
 
+  @doc false
   @impl true
-  def run(%SourceFile{} = file, params) do
-    if Path.extname(file.filename) == ".ex" do
-      ctx = Context.build(file, params, __MODULE__)
-      Credo.Code.prewalk(file, &visit/2, ctx).issues
-    else
-      []
-    end
+  def run(%SourceFile{} = source_file, params) do
+    ctx = Context.build(source_file, params, __MODULE__)
+    result = Credo.Code.prewalk(source_file, &walk/2, ctx)
+    result.issues
   end
 
-  @spec visit(Macro.t(), map()) :: {Macro.t(), map()}
-  defp visit({:sigil_H, meta, [{:<<>>, body, [text]}, _]} = ast, ctx) when is_binary(text) do
+  @spec walk(Macro.t(), map()) :: {Macro.t(), map()}
+  defp walk({:sigil_H, meta, [{:<<>>, body, [text]}, _]} = ast, ctx) when is_binary(text) do
     {ast, put_issue(ctx, scan(text, meta, body[:indentation], ctx))}
   end
 
-  defp visit(ast, ctx), do: {ast, ctx}
+  defp walk(ast, ctx), do: {ast, ctx}
 
   # Treat quoted attributes and balanced HEEx expressions as opaque while
   # finding tag boundaries, since both can contain > and nested strings.
