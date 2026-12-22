@@ -11,6 +11,7 @@ defmodule Needoh.MixProject do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       aliases: aliases(),
+      test_coverage: [tool: ExCoveralls],
       dialyzer: dialyzer(),
       description: "Nathan's shared Credo configuration, packaged as a Credo plugin.",
       package: package()
@@ -18,7 +19,7 @@ defmodule Needoh.MixProject do
   end
 
   def cli do
-    [preferred_envs: [precommit: :test]]
+    [preferred_envs: [precommit: :test, "coveralls.cobertura": :test]]
   end
 
   def application do
@@ -30,7 +31,8 @@ defmodule Needoh.MixProject do
       {:credo, "~> 1.7"},
       {:credo_naming, "~> 2.1"},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
-      {:ex_spec, "~> 2.0", only: :test}
+      {:ex_spec, "~> 2.0", only: :test},
+      {:excoveralls, "~> 0.18", only: :test, runtime: false}
     ]
   end
 
